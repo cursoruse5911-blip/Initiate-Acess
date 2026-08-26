@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#000000">
+    <title>Access Terminal — Demo</title>
+
+    <!-- ╔══════════════════════════════════════════════════════════════════╗
+         ║  ★ EDIT CONFIG — file ke start par sab kuch yahan dekho ★          ║
+         ╠══════════════════════════════════════════════════════════════════╣
+         ║  SERVICES + PRICES PKR (script → APP_CONFIG → SERVICE_PRICES)    ║
+         ║  WhatsApp:      5000                                              ║
+         ║  Facebook:      3000                                              ║
+         ║  Instagram:     3500                                              ║
+         ║  TikTok:        3000                                              ║
+         ║  Website:       20000                                             ║
+         ║  Snap:          3500                                              ║
+         ║  Gmail:         4000                                              ║
+         ║  CDR WhatsApp:  6000                                              ║
+         ║  SIM CDR:       6000                                              ║
+         ║  Phone Access:  15000                                             ║
+         ║  ─────────────────────────────────────────────────────────────   ║
+         ║  ADD NEW HERE → "Service Name": 5000,  (price = number PKR)      ║
+         ║  Naya naam likho, colon ke baad rate — list mein khud show hoga  ║
+         ╠══════════════════════════════════════════════════════════════════╣
+         ║  PAYMENT ACCOUNTS (script → APP_CONFIG → PAYMENT)                ║
+         ║  Easypaisa: 03190886842 — Rehman Pervaiz                         ║
+         ║  JazzCash:  03190886842 — Rehman Pervaiz                         ║
+         ║  TRC20:     TXMgoqvLNdTPhcjZdteT9MLd6ammZ5uFoF                   ║
+         ╚══════════════════════════════════════════════════════════════════╝ -->
+
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --neon: #39ff14;
+            --neon-dim: #1a8009;
+            --neon-muted: rgba(57, 255, 20, 0.5);
+            --neon-border: rgba(57, 255, 20, 0.45);
+            --bg: #000;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        html { -webkit-text-size-adjust: 100%; }
+
+        body {
+            background: var(--bg);
+            color: var(--neon);
+            font-family: "Courier New", Courier, monospace;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .ambient-bg {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background: radial-gradient(ellipse 90% 70% at 50% 30%, rgba(57,255,20,0.07) 0%, transparent 60%), #000;
+        }
+
+        #matrix-canvas {
+            position: fixed; inset: 0; z-index: 1; opacity: 0.15; pointer-events: none;
+        }
+
+        .screen {
+            position: fixed; inset: 0; z-index: 2;
+            display: flex; flex-direction: column; align-items: stretch;
+            padding: calc(12px + var(--safe-top)) 14px calc(12px + var(--safe-bottom));
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+            visibility: hidden; opacity: 0; pointer-events: none;
+            transform: translateY(12px);
+            transition: opacity 480ms var(--ease), transform 480ms var(--ease), visibility 0s linear 480ms;
+        }
+
+        .screen.active {
+            visibility: visible; opacity: 1; pointer-events: auto; transform: none;
+            transition: opacity 480ms var(--ease), transform 480ms var(--ease), visibility 0s;
+        }
+
+        .screen.exit {
+            opacity: 0; transform: translateY(-8px);
+            transition: opacity 280ms ease, transform 280ms ease, visibility 0s linear 280ms;
+        }
+
+        .screen-inner {
+            width: 100%; max-width: 420px; margin: 0 auto;
+            padding: 8px 4px 20px; min-height: 100%;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+
+        .screen-inner.scrollable {
+            justify-content: flex-start;
+            padding-top: 16px;
+        }
+
+        .home-logo {
+            width: clamp(72px, 22vw, 96px); height: auto;
+            margin: 0 auto 28px;
+            filter: drop-shadow(0 0 20px rgba(57,255,20,0.55));
+        }
+
+        .home-title {
+            font-size: clamp(20px, 6.5vw, 40px);
+            letter-spacing: clamp(2px, 1vw, 6px);
+            text-align: center;
+            text-shadow: 0 0 24px rgba(57,255,20,0.65);
+            cursor: pointer; -webkit-tap-highlight-color: transparent;
+            font-weight: 700; line-height: 1.2;
+            padding: 0 4px;
+        }
+
+        .menu-desc {
+            text-align: center;
+            font-size: clamp(11px, 3.2vw, 13px);
+            line-height: 1.65;
+            color: rgba(57,255,20,0.8);
+            padding: 14px 12px;
+            margin: 0 0 12px;
+            border: 1px solid rgba(57,255,20,0.25);
+            border-radius: 4px;
+            background: rgba(57,255,20,0.04);
+        }
+
+        h1, h2 {
+            text-align: center;
+            letter-spacing: 2px;
+            font-size: clamp(17px, 4.8vw, 24px);
+            text-shadow: 0 0 10px var(--neon-muted);
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--neon-dim); font-size: 10px;
+            letter-spacing: 1.5px; margin-bottom: 16px;
+        }
+
+        .tips-block { display: none; }
+
+        .menu-grid, .phone-grid {
+            display: flex; flex-direction: column; gap: 8px;
+            width: 100%;
+        }
+
+        .menu-scroll {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-bottom: 8px;
+            max-height: calc(100dvh - 200px);
+        }
+
+        .btn {
+            width: 100%; min-height: 52px;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 8px;
+            background: linear-gradient(180deg, rgba(20,30,20,0.9) 0%, rgba(0,0,0,0.85) 100%);
+            border: 1px solid var(--neon-border);
+            color: var(--neon); padding: 14px 14px;
+            font-family: inherit; font-size: clamp(13px, 3.5vw, 15px); letter-spacing: 0.5px;
+            cursor: pointer; border-radius: 6px; margin-bottom: 0;
+            -webkit-tap-highlight-color: transparent;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+            transition: transform 120ms ease, opacity 120ms ease;
+        }
+
+        .btn span:first-child { flex: 1; text-align: left; word-break: break-word; }
+        .btn .price { flex-shrink: 0; font-weight: bold; font-size: 15px; }
+
+        .btn:active { transform: scale(0.98); opacity: 0.92; }
+
+        .btn-secondary {
+            justify-content: center;
+            border-color: rgba(57,255,20,0.22);
+            color: var(--neon-dim);
+            background: transparent;
+            box-shadow: none; font-size: 13px;
+            margin-top: 10px;
+        }
+
+        .btn-featured {
+            min-height: 58px;
+            font-size: clamp(15px, 4vw, 18px);
+            font-weight: bold;
+            letter-spacing: 2px;
+            border-color: var(--neon);
+            box-shadow: 0 0 20px rgba(57,255,20,0.25), inset 0 0 24px rgba(57,255,20,0.06);
+            margin-top: 6px;
+        }
+
+        .phone-header {
+            text-align: center; margin-bottom: 12px;
+            padding: 12px; border: 1px solid var(--neon-border);
+            border-radius: 6px;
+            background: rgba(57,255,20,0.04);
+        }
+
+        .phone-header .price-big {
+            font-size: 22px; font-weight: bold;
+            text-shadow: 0 0 12px var(--neon-muted);
+            margin-top: 4px;
+        }
+
+        .link-tips-box {
+            border: 1px solid rgba(57,255,20,0.45);
+            background: rgba(57,255,20,0.06);
+            padding: 16px 14px;
+            margin: 14px 0;
+            border-radius: 6px;
+            text-align: left;
+            font-size: clamp(12px, 3.3vw, 14px);
+            line-height: 1.7;
+            color: rgba(57,255,20,0.9);
+            box-shadow: 0 0 24px rgba(57,255,20,0.08), inset 0 0 20px rgba(57,255,20,0.03);
+        }
+
+        .link-tips-box strong {
+            display: block; font-size: 10px; letter-spacing: 2px;
+            margin-bottom: 8px; color: var(--neon);
+        }
+
+        .btn-generate {
+            justify-content: center;
+            font-weight: bold;
+            letter-spacing: 2px;
+            border-color: var(--neon);
+            box-shadow: 0 0 16px rgba(57,255,20,0.2);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.35;
+            pointer-events: none;
+            box-shadow: none;
+        }
+
+        .input-field {
+            width: 100%; min-height: 50px;
+            background: rgba(0,0,0,0.8);
+            border: 1px solid var(--neon-border);
+            color: var(--neon); padding: 14px;
+            font-family: inherit; font-size: 16px;
+            margin-bottom: 12px; border-radius: 4px;
+            outline: none; -webkit-appearance: none;
+        }
+
+        .input-field:focus {
+            border-color: var(--neon);
+            box-shadow: 0 0 0 2px rgba(57,255,20,0.15);
+        }
+
+        .price-tag { text-align: center; font-size: 13px; margin-bottom: 14px; opacity: 0.9; }
+
+        #btn-initiate {
+            opacity: 0; pointer-events: none; max-height: 0; padding: 0; margin: 0;
+            border-color: transparent; overflow: hidden;
+            transition: all 320ms var(--ease);
+        }
+
+        #btn-initiate.revealed {
+            opacity: 1; pointer-events: auto;
+            max-height: 56px; padding: 14px 16px; margin-bottom: 9px;
+            border-color: var(--neon-border);
+            justify-content: center;
+        }
+
+        .hack-layout { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+        .side-panel {
+            border: 1px solid var(--neon-border);
+            background: rgba(0,12,0,0.92);
+            height: 88px; overflow: hidden; border-radius: 4px;
+        }
+
+        .side-header {
+            font-size: 8px; letter-spacing: 1.5px; padding: 6px 10px;
+            border-bottom: 1px solid rgba(57,255,20,0.15);
+            background: rgba(57,255,20,0.05);
+        }
+
+        .side-scroll { height: calc(100% - 24px); overflow: hidden; position: relative; }
+
+        .side-content {
+            position: absolute; width: 100%; padding: 4px 10px;
+            font-size: 8px; line-height: 1.55; color: rgba(57,255,20,0.6); text-align: left;
+        }
+
+        .progress-bar {
+            height: 8px; border-radius: 4px;
+            background: rgba(57,255,20,0.1); overflow: hidden; margin: 12px 0 6px;
+        }
+
+        .progress-fill {
+            height: 100%; width: 100%; transform-origin: left; transform: scaleX(0);
+            background: linear-gradient(90deg, rgba(57,255,20,0.4), var(--neon));
+            border-radius: 4px;
+        }
+
+        .progress-label { font-size: 12px; text-align: center; margin-bottom: 10px; }
+
+        .log-terminal {
+            border: 1px solid var(--neon-border);
+            background: rgba(0,10,0,0.95);
+            height: clamp(130px, 28vh, 170px);
+            border-radius: 4px; overflow: hidden; text-align: left;
+        }
+
+        .log-header {
+            padding: 7px 10px; font-size: 9px; letter-spacing: 1.5px;
+            border-bottom: 1px solid rgba(57,255,20,0.12);
+        }
+
+        .log-body {
+            height: calc(100% - 28px); overflow-y: auto; padding: 8px 10px;
+            font-size: 11px; line-height: 1.65;
+        }
+
+        .log-line { animation: fadeIn 300ms ease forwards; opacity: 0; }
+        .log-line::before { content: "> "; color: var(--neon-dim); }
+
+        .spinner {
+            width: 46px; height: 46px; margin: 16px auto;
+            border: 2px solid rgba(57,255,20,0.15);
+            border-top-color: var(--neon); border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+
+        .processing-text { text-align: center; font-size: 17px; letter-spacing: 3px; }
+        .btn-pulse { animation: glow 2.2s ease-in-out infinite; justify-content: center; }
+
+        .amount-box {
+            border: 1px solid var(--neon-border); padding: 14px;
+            margin-bottom: 14px; border-radius: 4px;
+            background: rgba(0,0,0,0.5); font-size: 13px; line-height: 1.7;
+        }
+
+        .amount-highlight { font-size: 17px; font-weight: bold; margin: 2px 0; }
+
+        .payment-card {
+            border: 1px solid var(--neon-border); padding: 14px;
+            margin-bottom: 10px; border-radius: 4px;
+            background: rgba(0,0,0,0.55);
+        }
+
+        .payment-methods { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+
+        .payment-methods .btn-pay-option { justify-content: center; font-weight: 600; letter-spacing: 1.5px; }
+        .payment-methods .btn-pay-option.easypaisa { border-color: rgba(57,255,20,0.55); }
+        .payment-methods .btn-pay-option.jazz { border-color: rgba(255,140,0,0.55); }
+        .payment-methods .btn-pay-option.crypto { border-color: rgba(0,200,255,0.55); }
+
+        .payment-detail { display: none; margin-bottom: 10px; }
+        .payment-detail.visible { display: block; }
+
+        .payment-detail-card {
+            border: 1px solid var(--neon-border); padding: 16px 14px;
+            border-radius: 6px; background: rgba(0,0,0,0.55);
+        }
+
+        .payment-detail-card.jazz { border-color: rgba(255,140,0,0.45); }
+        .payment-detail-card.crypto { border-color: rgba(0,200,255,0.45); }
+
+        .payment-detail-card h3 {
+            font-size: 11px; letter-spacing: 2px; opacity: 0.75;
+            margin: 0 0 10px; text-align: center;
+        }
+
+        .payment-network {
+            text-align: center; font-size: 12px; letter-spacing: 2px;
+            color: rgba(0,200,255,0.9); margin-bottom: 12px; font-weight: bold;
+        }
+
+        .masked-value-row {
+            display: flex; align-items: center; gap: 8px;
+            padding: 12px; border-radius: 4px;
+            background: rgba(57,255,20,0.05);
+            border: 1px solid rgba(57,255,20,0.2);
+        }
+
+        .masked-value {
+            flex: 1; font-size: clamp(13px, 3.6vw, 15px);
+            letter-spacing: 1.5px; word-break: break-all;
+            font-family: "Courier New", Courier, monospace;
+            color: rgba(57,255,20,0.9);
+        }
+
+        .btn-copy {
+            flex-shrink: 0; min-height: 44px; min-width: 72px;
+            padding: 10px 14px; border-radius: 4px;
+            border: 1px solid var(--neon-border);
+            background: rgba(57,255,20,0.12);
+            color: var(--neon); font-family: inherit;
+            font-size: 12px; letter-spacing: 1px; cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-copy:active { transform: scale(0.97); opacity: 0.9; }
+        .btn-copy.copied { border-color: rgba(57,255,20,0.7); background: rgba(57,255,20,0.22); }
+
+        .verify-note {
+            text-align: center; font-size: 10px; letter-spacing: 1px;
+            color: var(--neon-dim); margin: 10px 0 0;
+        }
+
+        .btn-submit-screenshot {
+            width: 100%; min-height: 52px; margin-top: 12px;
+            justify-content: center; font-weight: 600; letter-spacing: 1px;
+        }
+
+        .btn-verify-payment {
+            width: 100%; min-height: 52px; margin-top: 12px;
+            justify-content: center; font-weight: 600; letter-spacing: 1px;
+            display: none;
+        }
+
+        .btn-verify-payment.visible { display: flex; }
+
+        .btn-payment-get-access {
+            width: 100%; min-height: 52px; margin-top: 10px;
+            justify-content: center; font-weight: 600; letter-spacing: 1px;
+            display: none;
+        }
+
+        .btn-payment-get-access.visible { display: flex; }
+
+        .btn-payment-get-access:disabled {
+            opacity: 0.35; cursor: not-allowed;
+            box-shadow: none; pointer-events: none;
+        }
+
+        .payment-verify-block {
+            display: none; margin-top: 14px; padding: 16px 12px;
+            border: 1px solid rgba(57,255,20,0.3); border-radius: 6px;
+            background: rgba(57,255,20,0.04); text-align: center;
+        }
+
+        .payment-verify-block.visible { display: block; }
+
+        .payment-verify-block .spinner {
+            width: 36px; height: 36px; margin: 0 auto 10px;
+        }
+
+        .verify-status {
+            font-size: 14px; letter-spacing: 2px;
+            color: rgba(57,255,20,0.9);
+        }
+
+        .screenshot-hidden { display: none; }
+
+        .payment-card h3 { font-size: 11px; letter-spacing: 2px; opacity: 0.75; margin-bottom: 6px; }
+        .payment-card .acct-name { font-size: 16px; margin-bottom: 4px; font-weight: bold; }
+        .payment-card .acct-num { font-size: 14px; word-break: break-all; opacity: 0.85; }
+        .payment-card.jazz { border-color: rgba(255,140,0,0.45); }
+        .payment-card.crypto { border-color: rgba(0,200,255,0.45); }
+
+        @media (max-width: 480px) {
+            .screen { padding: calc(10px + var(--safe-top)) 12px calc(16px + var(--safe-bottom)); }
+            .screen-inner { justify-content: flex-start; padding-top: 12px; }
+            #screen-home .screen-inner { justify-content: center; padding-top: 0; }
+            #screen-processing .screen-inner,
+            #screen-complete .screen-inner { justify-content: center; }
+            .home-logo { margin-bottom: 20px; }
+            .hack-layout { gap: 8px; }
+            .side-panel { height: 72px; }
+            .log-terminal { height: clamp(120px, 32vh, 160px); }
+            .masked-value { font-size: 12px; letter-spacing: 1px; }
+            .btn-copy { min-width: 64px; padding: 10px 12px; }
+            #matrix-canvas { opacity: 0.1; }
+            h1, h2 { font-size: clamp(16px, 4.5vw, 22px); }
+        }
+
+        @media (min-width: 481px) {
+            .hack-layout { display: grid; grid-template-columns: 1fr 118px; }
+            .side-panel { height: 200px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+            #matrix-canvas { display: none; }
+        }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 10px rgba(57,255,20,0.2); }
+            50% { box-shadow: 0 0 22px rgba(57,255,20,0.45); }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-bg"></div>
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- HOME -->
+    <div id="screen-home" class="screen active">
+        <div class="screen-inner">
+            <svg class="home-logo" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="#39ff14" stroke-width="2" opacity="0.55"/>
+                <path d="M50 15 L62 40 L90 44 L68 63 L74 92 L50 78 L26 92 L32 63 L10 44 L38 40 Z" fill="none" stroke="#39ff14" stroke-width="2"/>
+                <circle cx="50" cy="50" r="9" fill="#39ff14"/>
+                <path d="M50 25 L50 8 M50 92 L50 75 M25 50 L8 50 M92 50 L75 50" stroke="#39ff14" stroke-width="1.5" opacity="0.45"/>
+            </svg>
+            <h1 class="home-title" id="btn-enter" tabindex="0" role="button">INITIATE ACCESS</h1>
+            <p class="subtitle">[ TAP TO CONTINUE ]</p>
+        </div>
+    </div>
+
+    <!-- MENU -->
+    <div id="screen-menu" class="screen">
+        <div class="screen-inner scrollable">
+            <h1>ACCESS TERMINAL</h1>
+            <p class="subtitle">[ SELECT SERVICE ]</p>
+            <div class="menu-scroll">
+                <p class="menu-desc" id="menu-desc"></p>
+                <div class="menu-grid" id="menu-grid"></div>
+            </div>
+            <button type="button" id="btn-menu-back" class="btn btn-secondary">Back</button>
+        </div>
+    </div>
+
+    <!-- PHONE ACCESS — tips + generate link -->
+    <div id="screen-phone" class="screen">
+        <div class="screen-inner scrollable">
+            <div class="phone-header">
+                <h2 style="margin:0">PHONE ACCESS</h2>
+                <div class="price-big" id="phone-price-label">PKR 15,000</div>
+            </div>
+            <div class="link-tips-box">
+                <strong>INFO</strong>
+                <span id="phone-link-tips"></span>
+            </div>
+            <button type="button" id="btn-generate-link" class="btn btn-generate btn-pulse">Generate Link</button>
+            <button type="button" id="btn-phone-back" class="btn btn-secondary">Back</button>
+        </div>
+    </div>
+
+    <!-- INPUT -->
+    <div id="screen-input" class="screen">
+        <div class="screen-inner">
+            <h2 id="service-title">SERVICE</h2>
+            <p class="subtitle" id="input-hint">[ ENTER TARGET ]</p>
+            <p class="price-tag" id="price-tag"></p>
+            <input type="text" id="access-input" class="input-field" placeholder="" autocomplete="off">
+            <button type="button" id="btn-initiate" class="btn">Initiate Access</button>
+            <button type="button" id="btn-back" class="btn btn-secondary">Back</button>
+        </div>
+    </div>
+
+    <!-- ANIMATION -->
+    <div id="screen-hack" class="screen">
+        <div class="screen-inner">
+            <h2>SEQUENCE ACTIVE</h2>
+            <p class="subtitle" id="hack-label">Target: ---</p>
+            <div class="hack-layout">
+                <div class="side-panel">
+                    <div class="side-header">TOOL DUMP</div>
+                    <div class="side-scroll"><div id="side-content" class="side-content"></div></div>
+                </div>
+                <div>
+                    <div class="progress-bar" id="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <p class="progress-label" id="progress-label">0%</p>
+                    <div class="log-terminal">
+                        <div class="log-header">LIVE CONSOLE</div>
+                        <div id="log-body" class="log-body"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROCESSING -->
+    <div id="screen-processing" class="screen">
+        <div class="screen-inner">
+            <div class="spinner"></div>
+            <p class="processing-text">Processing...</p>
+            <p class="subtitle">Verifying sequence</p>
+        </div>
+    </div>
+
+    <!-- COMPLETE -->
+    <div id="screen-complete" class="screen">
+        <div class="screen-inner">
+            <h2>ACCESS READY</h2>
+            <p class="subtitle">[ SEQUENCE COMPLETE ]</p>
+            <button type="button" id="btn-get-access" class="btn btn-pulse">Get Your Access</button>
+        </div>
+    </div>
+
+    <!-- PAYMENT -->
+    <div id="screen-payment" class="screen">
+        <div class="screen-inner scrollable">
+            <h2>PAYMENT</h2>
+            <p class="subtitle">[ SEND PAYMENT TO UNLOCK ]</p>
+            <div id="amount-summary" class="amount-box"></div>
+
+            <div id="payment-methods" class="payment-methods">
+                <button type="button" id="btn-pay-easypaisa" class="btn btn-pay-option easypaisa">Easypaisa</button>
+                <button type="button" id="btn-pay-jazzcash" class="btn btn-pay-option jazz">JazzCash</button>
+                <button type="button" id="btn-pay-crypto" class="btn btn-pay-option crypto">Crypto Wallet</button>
+            </div>
+
+            <div id="payment-detail" class="payment-detail">
+                <div id="payment-detail-card" class="payment-detail-card">
+                    <h3 id="payment-detail-title">EASYPAISA</h3>
+                    <p class="payment-network" id="payment-network" hidden>TRC20</p>
+                    <div class="masked-value-row">
+                        <span class="masked-value" id="payment-masked-value"></span>
+                        <button type="button" id="btn-copy-payment" class="btn-copy">Copy</button>
+                    </div>
+                    <p class="verify-note">Last 4 digits shown for verification</p>
+                    <input type="file" id="payment-screenshot-input" class="screenshot-hidden" accept="image/*">
+                    <button type="button" id="btn-submit-screenshot" class="btn btn-submit-screenshot">Submit Screenshot</button>
+                    <button type="button" id="btn-verify-payment" class="btn btn-verify-payment">Verify</button>
+                    <div id="payment-verify-block" class="payment-verify-block">
+                        <div class="spinner"></div>
+                        <p class="verify-status">Verifying...</p>
+                    </div>
+                    <button type="button" id="btn-payment-get-access" class="btn btn-payment-get-access btn-pulse" disabled>Get Access</button>
+                </div>
+                <button type="button" id="btn-payment-method-back" class="btn btn-secondary">Back to options</button>
+            </div>
+
+            <button type="button" id="btn-payment-done" class="btn btn-secondary">Done</button>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        "use strict";
+
+        /* ╔══════════════════════════════════════════════════════════════════╗
+           ║                    ★ EDIT CONFIG — START ★                        ║
+           ╠══════════════════════════════════════════════════════════════════╣
+           ║  SERVICE_PRICES — sab se upar (name + rate PKR)                  ║
+           ║  PAYMENT — account numbers / wallet                               ║
+           ╚══════════════════════════════════════════════════════════════════╝ */
+
+        const APP_CONFIG = {
+
+            /* ── SERVICES + PRICES (PKR) — SAB SE UPAR, YAHAN EDIT KARO ──
+               Sirf name aur rate likho — list mein khud show hoga.
+               Naya service add → neeche line copy karo:
+               "New Service Name": 5000,      ← price yahan (PKR number)
+               ADD NEW HERE ↑
+            ── */
+            SERVICE_PRICES: {
+                "WhatsApp":      5000,
+                "Facebook":      3000,
+                "Instagram":     3500,
+                "TikTok":        3000,
+                "Website":       20000,
+                "Snap":          3500,
+                "Gmail":         4000,
+                "CDR WhatsApp":  6000,
+                "SIM CDR":       6000,
+                "Phone Access":  15000,
+                /* ADD NEW HERE ↑  "Service Name": rate, */
+            },
+
+            /* ── PAYMENT ACCOUNT DETAILS ── */
+            PAYMENT: {
+                EASYPAY_NUMBER:  "03190886842",
+                EASYPAY_NAME:    "Rehman Pervaiz",
+                JAZZCASH_NUMBER: "03190886842",
+                JAZZCASH_NAME:   "Rehman Pervaiz",
+                TRC20_WALLET:    "TXMgoqvLNdTPhcjZdteT9MLd6ammZ5uFoF",
+                CRYPTO_NAME:     "Rehman Pervaiz",
+                PKR_RATE:        300
+            },
+
+            /* ── SERVICES MENU TEXT (list ke upar dikhega) ── */
+            HOME_TEXT: "This tool is designed to get access of all accounts. Select a service, enter target details, and Claim your info.",
+
+            /* ── PHONE ACCESS TIPS (Generate Link screen par) ── */
+            PHONE_LINK_TEXT: "We will generate a link to get access of targeted device. As target click on provided link you will get access of full device.",
+
+            /* ── TIMING (ms) ── */
+            ANIM_DURATION:    120000,
+            PROCESS_DURATION: 30000
+        };
+
+        /* ╔══════════════════════════════════════════════════════════════════╗
+           ║                    ★ EDIT CONFIG — END ★                          ║
+           ╚══════════════════════════════════════════════════════════════════╝ */
+
+        function resolveServiceType(name) {
+            const n = name.toLowerCase();
+            if (n === "phone access") return "phone_link";
+            if (n.includes("gmail") || n.includes("email")) return "email";
+            if (n.includes("whatsapp") || n.includes("cdr") || n.includes("sim")) return "number";
+            return "link";
+        }
+
+        function buildServiceEntry(name, price) {
+            const svc = { name: name, price: Number(price), type: resolveServiceType(name) };
+            if (svc.type === "phone_link") return svc;
+            if (svc.type === "number") {
+                svc.hint = "Enter number";
+                svc.placeholder = "+";
+            } else if (svc.type === "email") {
+                svc.hint = "Enter Gmail address";
+                svc.placeholder = "target@gmail.com";
+            } else if (name.toLowerCase() === "tiktok") {
+                svc.hint = "Enter TikTok URL";
+                svc.placeholder = "tiktok.com/@username";
+            } else if (name.toLowerCase() === "website") {
+                svc.hint = "Enter website URL";
+                svc.placeholder = "https://example.com";
+            } else {
+                svc.hint = "Enter profile link";
+                svc.placeholder = name.toLowerCase().replace(/\s+/g, "") + ".com/username";
+            }
+            return svc;
+        }
+
+        function getServices() {
+            return Object.entries(APP_CONFIG.SERVICE_PRICES).map(([name, price]) =>
+                buildServiceEntry(name, price)
+            );
+        }
+
+        const LOGS = [
+            "Initializing uplink...", "Decrypting signal...", "Bypassing firewall...",
+            "Injecting payload...", "Scanning node cluster...", "Escalating privileges...",
+            "Intercepting data stream...", "Cracking encryption key...", "Mapping topology...",
+            "Spoofing device signature...", "Tunneling through proxy...", "Disabling IDS...",
+            "Harvesting session tokens...", "Reconstructing auth chain...", "Cleaning traces...",
+            "Verifying checksum...", "Establishing channel...", "Demo sequence complete."
+        ];
+
+        const SIDE_LINES = [
+            "OSINT::harvest", "GHOST::scan", "nmap -sS", "sqlmap --dump",
+            "hydra -l admin", "msfconsole", "wireshark", "burpsuite"
+        ];
+
+        const isTouch = matchMedia("(hover:none),(pointer:coarse)").matches;
+        let selected = null;
+        let inputBackScreen = "screen-menu";
+        let sideRaf = null, seqRaf = null, processTimer = null;
+        let activePaymentValue = "";
+
+        document.getElementById("menu-desc").textContent = APP_CONFIG.HOME_TEXT;
+        document.getElementById("phone-link-tips").textContent = APP_CONFIG.PHONE_LINK_TEXT;
+
+        function showScreen(id) {
+            const cur = document.querySelector(".screen.active");
+            const next = document.getElementById(id);
+            if (!next) return;
+            if (cur && cur !== next) {
+                cur.classList.add("exit");
+                cur.classList.remove("active");
+                setTimeout(() => {
+                    cur.classList.remove("exit");
+                    next.classList.add("active");
+                    next.scrollTop = 0;
+                }, 280);
+            } else {
+                document.querySelectorAll(".screen").forEach(s => s.classList.remove("active", "exit"));
+                next.classList.add("active");
+            }
+        }
+
+        function formatPKR(pkr) {
+            return Number(pkr).toLocaleString();
+        }
+
+        function isInputValid(val, svc) {
+            val = val.trim();
+            if (!svc) return false;
+            if (svc.type === "number") return val.length >= 2;
+            return val.length >= 3;
+        }
+
+        function buildMenu() {
+            const grid = document.getElementById("menu-grid");
+            grid.innerHTML = "";
+            getServices().forEach((s) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn";
+                btn.innerHTML = "<span>" + s.name + "</span><span class='price'>PKR " + formatPKR(s.price) + "</span>";
+                btn.addEventListener("click", () => {
+                    if (s.type === "phone_link") openPhoneLink(s);
+                    else openInput(s);
+                });
+                grid.appendChild(btn);
+            });
+        }
+
+        function openPhoneLink(svc) {
+            selected = {
+                name: svc.name,
+                price: svc.price,
+                type: "phone_link"
+            };
+            document.getElementById("phone-price-label").textContent = "PKR " + formatPKR(svc.price);
+            showScreen("screen-phone");
+        }
+
+        function openInput(svc) {
+            selected = svc;
+            inputBackScreen = "screen-menu";
+            setupInputScreen();
+        }
+
+        function setupInputScreen() {
+            document.getElementById("service-title").textContent = selected.name.toUpperCase();
+            document.getElementById("input-hint").textContent = "[ " + selected.hint.toUpperCase() + " ]";
+            document.getElementById("price-tag").textContent =
+                "PKR " + formatPKR(selected.price);
+            const inp = document.getElementById("access-input");
+            inp.value = "";
+            inp.placeholder = selected.placeholder || "";
+            inp.inputMode = selected.type === "number" ? "tel" : selected.type === "email" ? "email" : "text";
+            document.getElementById("btn-initiate").classList.remove("revealed");
+            showScreen("screen-input");
+            setTimeout(() => inp.focus(), 300);
+        }
+
+        function maskSecret(value) {
+            const v = String(value).replace(/\s/g, "");
+            if (v.length <= 4) return v;
+            return "*".repeat(v.length - 4) + v.slice(-4);
+        }
+
+        function resetPaymentDetailState() {
+            document.getElementById("payment-screenshot-input").value = "";
+            document.getElementById("btn-submit-screenshot").style.display = "";
+            document.getElementById("btn-verify-payment").classList.remove("visible");
+            document.getElementById("payment-verify-block").classList.remove("visible");
+            const getAccessBtn = document.getElementById("btn-payment-get-access");
+            getAccessBtn.classList.remove("visible");
+            getAccessBtn.disabled = true;
+        }
+
+        function resetPaymentView() {
+            document.getElementById("payment-methods").style.display = "flex";
+            document.getElementById("payment-detail").classList.remove("visible");
+            activePaymentValue = "";
+            resetPaymentDetailState();
+            const copyBtn = document.getElementById("btn-copy-payment");
+            copyBtn.textContent = "Copy";
+            copyBtn.classList.remove("copied");
+        }
+
+        function openPaymentMethod(type) {
+            const P = APP_CONFIG.PAYMENT;
+            const card = document.getElementById("payment-detail-card");
+            const network = document.getElementById("payment-network");
+            const title = document.getElementById("payment-detail-title");
+
+            resetPaymentDetailState();
+            card.className = "payment-detail-card";
+            network.hidden = true;
+
+            if (type === "easypaisa") {
+                title.textContent = "EASYPAISA";
+                activePaymentValue = P.EASYPAY_NUMBER;
+            } else if (type === "jazzcash") {
+                title.textContent = "JAZZCASH";
+                card.classList.add("jazz");
+                activePaymentValue = P.JAZZCASH_NUMBER;
+            } else {
+                title.textContent = "CRYPTO WALLET";
+                card.classList.add("crypto");
+                network.hidden = false;
+                activePaymentValue = P.TRC20_WALLET;
+            }
+
+            document.getElementById("payment-masked-value").textContent = maskSecret(activePaymentValue);
+            document.getElementById("payment-methods").style.display = "none";
+            document.getElementById("payment-detail").classList.add("visible");
+        }
+
+        function copyPaymentValue() {
+            if (!activePaymentValue) return;
+            const copyBtn = document.getElementById("btn-copy-payment");
+            const done = () => {
+                copyBtn.textContent = "Copied";
+                copyBtn.classList.add("copied");
+                setTimeout(() => {
+                    copyBtn.textContent = "Copy";
+                    copyBtn.classList.remove("copied");
+                }, 1800);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(activePaymentValue).then(done).catch(() => {
+                    fallbackCopy(activePaymentValue);
+                    done();
+                });
+            } else {
+                fallbackCopy(activePaymentValue);
+                done();
+            }
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+            document.body.removeChild(ta);
+        }
+
+        function submitPaymentScreenshot() {
+            document.getElementById("btn-submit-screenshot").style.display = "none";
+            document.getElementById("btn-verify-payment").classList.add("visible");
+            document.getElementById("btn-payment-get-access").classList.add("visible");
+        }
+
+        function startPaymentVerify() {
+            document.getElementById("btn-verify-payment").classList.remove("visible");
+            document.getElementById("payment-verify-block").classList.add("visible");
+        }
+
+        function showPayment() {
+            resetPaymentView();
+            document.getElementById("amount-summary").innerHTML =
+                "<div>Service: <strong>" + selected.name + "</strong></div>" +
+                "<div class='amount-highlight'>PKR " + formatPKR(selected.price) + "</div>";
+            showScreen("screen-payment");
+        }
+
+        function buildSidePanel() {
+            const lines = [];
+            for (let i = 0; i < 20; i++) {
+                lines.push(SIDE_LINES[i % SIDE_LINES.length] + " 0x" + Math.floor(Math.random() * 16777215).toString(16));
+            }
+            const el = document.getElementById("side-content");
+            el.innerHTML = lines.join("<br>") + "<br>" + lines.join("<br>");
+            let offset = 0, half = 0;
+            function scroll() {
+                if (!half) half = el.scrollHeight / 2;
+                offset += 0.22;
+                if (offset >= half) offset = 0;
+                el.style.transform = "translateY(" + (-offset) + "px)";
+                sideRaf = requestAnimationFrame(scroll);
+            }
+            if (sideRaf) cancelAnimationFrame(sideRaf);
+            scroll();
+        }
+
+        function stopSide() { if (sideRaf) { cancelAnimationFrame(sideRaf); sideRaf = null; } }
+
+        function runSequence(target) {
+            stopSide();
+            if (seqRaf) cancelAnimationFrame(seqRaf);
+            if (processTimer) clearTimeout(processTimer);
+            buildSidePanel();
+
+            const fill = document.getElementById("progress-fill");
+            const label = document.getElementById("progress-label");
+            const bar = document.getElementById("progress-bar");
+            const body = document.getElementById("log-body");
+
+            fill.style.transform = "scaleX(0)";
+            label.textContent = "0%";
+            bar.setAttribute("aria-valuenow", "0");
+            body.innerHTML = "";
+            document.getElementById("hack-label").textContent = "Target: " + selected.name + " | " + target;
+
+            const start = performance.now();
+            let logIdx = 0, displayed = 0;
+            const logGap = APP_CONFIG.ANIM_DURATION / LOGS.length;
+            let nextLog = start + logGap;
+
+            function tick(now) {
+                const elapsed = now - start;
+                const targetPct = Math.min(elapsed / APP_CONFIG.ANIM_DURATION, 1);
+                displayed += (targetPct - displayed) * 0.08;
+                fill.style.transform = "scaleX(" + displayed + ")";
+                const pct = Math.floor(displayed * 100);
+                label.textContent = pct + "%";
+                bar.setAttribute("aria-valuenow", String(pct));
+
+                if (now >= nextLog && logIdx < LOGS.length) {
+                    const line = document.createElement("div");
+                    line.className = "log-line";
+                    line.textContent = LOGS[logIdx++];
+                    body.appendChild(line);
+                    body.scrollTop = body.scrollHeight;
+                    nextLog = now + logGap;
+                }
+
+                if (elapsed >= APP_CONFIG.ANIM_DURATION) {
+                    fill.style.transform = "scaleX(1)";
+                    label.textContent = "100%";
+                    stopSide();
+                    showScreen("screen-processing");
+                    processTimer = setTimeout(() => showScreen("screen-complete"), APP_CONFIG.PROCESS_DURATION);
+                    return;
+                }
+                seqRaf = requestAnimationFrame(tick);
+            }
+            seqRaf = requestAnimationFrame(tick);
+        }
+
+        /* Matrix bg */
+        (function () {
+            if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+            const canvas = document.getElementById("matrix-canvas");
+            const ctx = canvas.getContext("2d");
+            let drops = [], step = isTouch ? 34 : 24;
+
+            function resize() {
+                canvas.width = innerWidth;
+                canvas.height = innerHeight;
+                drops = Array.from({ length: Math.floor(canvas.width / step) }, () => ({
+                    y: Math.random() * 20, sp: 0.3 + Math.random() * 0.4
+                }));
+            }
+
+            function draw() {
+                if (!document.hidden) {
+                    ctx.fillStyle = "rgba(0,0,0,0.1)";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.font = (isTouch ? 10 : 12) + "px monospace";
+                    ctx.fillStyle = "rgba(57,255,20,0.5)";
+                    drops.forEach((d, i) => {
+                        ctx.fillText(String(i % 2), i * step, d.y * step);
+                        if (d.y * step > canvas.height && Math.random() > 0.97) d.y = 0;
+                        d.y += d.sp * 0.05;
+                    });
+                }
+                requestAnimationFrame(draw);
+            }
+            resize();
+            addEventListener("resize", resize, { passive: true });
+            draw();
+        })();
+
+        /* Events */
+        document.getElementById("btn-enter").addEventListener("click", () => { buildMenu(); showScreen("screen-menu"); });
+        document.getElementById("btn-enter").addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); buildMenu(); showScreen("screen-menu"); }
+        });
+        document.getElementById("btn-menu-back").addEventListener("click", () => showScreen("screen-home"));
+        document.getElementById("btn-phone-back").addEventListener("click", () => showScreen("screen-menu"));
+        document.getElementById("btn-back").addEventListener("click", () => showScreen(inputBackScreen));
+
+        document.getElementById("btn-generate-link").addEventListener("click", () => {
+            if (!selected) return;
+            showScreen("screen-hack");
+            setTimeout(() => runSequence("DEVICE-LINK"), 300);
+        });
+
+        document.getElementById("access-input").addEventListener("input", e => {
+            document.getElementById("btn-initiate").classList.toggle("revealed", isInputValid(e.target.value, selected));
+        });
+
+        document.getElementById("btn-initiate").addEventListener("click", () => {
+            const val = document.getElementById("access-input").value.trim();
+            if (!isInputValid(val, selected)) return;
+            showScreen("screen-hack");
+            setTimeout(() => runSequence(val), 300);
+        });
+
+        document.getElementById("btn-get-access").addEventListener("click", showPayment);
+        document.getElementById("btn-pay-easypaisa").addEventListener("click", () => openPaymentMethod("easypaisa"));
+        document.getElementById("btn-pay-jazzcash").addEventListener("click", () => openPaymentMethod("jazzcash"));
+        document.getElementById("btn-pay-crypto").addEventListener("click", () => openPaymentMethod("crypto"));
+        document.getElementById("btn-copy-payment").addEventListener("click", copyPaymentValue);
+        document.getElementById("btn-submit-screenshot").addEventListener("click", () => {
+            document.getElementById("payment-screenshot-input").click();
+        });
+        document.getElementById("payment-screenshot-input").addEventListener("change", e => {
+            if (e.target.files && e.target.files.length) submitPaymentScreenshot();
+        });
+        document.getElementById("btn-verify-payment").addEventListener("click", startPaymentVerify);
+        document.getElementById("btn-payment-method-back").addEventListener("click", resetPaymentView);
+        document.getElementById("btn-payment-done").addEventListener("click", () => showScreen("screen-home"));
+    })();
+    </script>
+</body>
+</html>
